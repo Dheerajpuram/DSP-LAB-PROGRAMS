@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RSA Digital Signature Tool</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; }
+        .valid { color: green; }
+        .invalid { color: red; }
+        textarea { width: 100%; height: 100px; }
+    </style>
+</head>
+<body>
+    <h1>RSA Digital Signature Tool</h1>
+
+    <!-- Messages -->
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul style="color:blue;">
+        {% for msg in messages %}
+          <li>{{ msg }}</li>
+        {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    <h2>1. Generate Keys</h2>
+    <form method="post" action="/generate_keys">
+        <label>Key Size:</label>
+        <select name="keysize">
+            <option>2048</option>
+            <option>3072</option>
+            <option>4096</option>
+        </select>
+        <button type="submit">Generate</button>
+    </form>
+
+    <h2>2. Sign Text</h2>
+    <form method="post" action="/sign">
+        <textarea name="sign_text">{{ signed_text or "" }}</textarea><br>
+        <button type="submit">Sign</button>
+    </form>
+    {% if signature %}
+        <p><b>Signature (base64):</b></p>
+        <textarea readonly>{{ signature }}</textarea>
+    {% endif %}
+
+    <h2>3. Verify Signature</h2>
+    <form method="post" action="/verify">
+        <textarea name="verify_text">{{ verify_text or "" }}</textarea><br>
+        <input type="text" name="verify_sig" value="{{ verify_sig or "" }}" style="width:100%;"><br>
+        <button type="submit">Verify</button>
+    </form>
+    {% if verify_result %}
+        <p style="color:{{ verify_color }}">{{ verify_result }}</p>
+    {% endif %}
+</body>
+</html>

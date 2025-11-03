@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JWT Banking Demo</title>
+</head>
+<body>
+    <h2>Login / Register</h2>
+    <div id="auth_section">
+        <h3>Register</h3>
+        <input id="reg_user" placeholder="Username">
+        <input id="reg_pass" type="password" placeholder="Password">
+        <button onclick="register()">Register</button>
+
+        <h3>Login</h3>
+        <input id="login_user" placeholder="Username">
+        <input id="login_pass" type="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="user_dashboard" style="display:none;">
+        <h3>Welcome, <span id="user_name"></span></h3>
+        <p>Your Balance: ₹<span id="user_balance">0</span></p>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="admin_dashboard" style="display:none;">
+        <h3>Admin Dashboard</h3>
+        <div id="all_users"></div>
+        <br>
+        <input id="edit_user" placeholder="Username">
+        <input id="edit_balance" placeholder="New Balance" type="number">
+        <button onclick="editBalance()">Update Balance</button>
+        <br><br>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+<script>
+async function register() {
+    const username = document.getElementById("reg_user").value;
+    const password = document.getElementById("reg_pass").value;
+    const res = await fetch("/register", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    alert(JSON.stringify(data));
+}
+
+async function login() {
+    const username = document.getElementById("login_user").value;
+    const password = document.getElementById("login_pass").value;
+    const res = await fetch("/login", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if(data.access_token) {
+        localStorage.setItem("token", data.access_token);
+        alert("Login successful!");
+        document.getElementById("auth_section").style.display = "none";
+
+        const profileRes = await fetch("/profile", {headers: {"Authorization":"Bearer " + data.access_token}});
+        const profileData = await profileRes.json();
+
+        if(profileData.role === "admin") {
+            document.getElementById("admin_dashboard").style.display = "block";
+            showAllUsers();
+        } else {
+            document.getElementById("user_dashboard").style.display = "block";
+            document.getElementById("user_name").innerText = profileData.username;
+            document.getElementById("user_balance").innerText = profileData.balance || 0;
+        }
+    } else {
+        alert(JSON.stringify(data));
+    }
+}
+
+async function showAllUsers() {
+    const token = localStorage.getItem("token");
+    const res = await fetch("/admin", {headers: {"Authorization": "Bearer " + token}});
+    const data = await res.json();
+    let html = "<ul>";
+    for (const u in data) {
+        html += `<li>${u} (${data[u].role}): ₹${data[u].balance || 0}</li>`;
+    }
+    html += "</ul>";
+    document.getElementById("all_users").innerHTML = html;
+}
+
+async function editBalance() {
+    const token = localStorage.getItem("token");
+    const username = document.getElementById("edit_user").value;
+    const balance = parseFloat(document.getElementById("edit_balance").value);
+    const res = await fetch("/admin/edit_balance", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+        body: JSON.stringify({username, balance})
+    });
+    const data = await res.json();
+    alert(JSON.stringify(data));
+    showAllUsers(); // Refresh list after edit
+}
+
+function logout() {
+    localStorage.removeItem("token");
+    document.getElementById("auth_section").style.display = "block";
+    document.getElementById("user_dashboard").style.display = "none";
+    document.getElementById("admin_dashboard").style.display = "none";
+}
+</script>
+</body>
+</html>
